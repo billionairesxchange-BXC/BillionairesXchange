@@ -288,7 +288,7 @@
             const details = document.createElement('p');
             details.textContent = `Material: ${request.material} · Engraving: ${request.engravingText || 'Not provided'}`;
             const status = document.createElement('p');
-            status.textContent = `Status: ${request.status || 'Submitted'} Â· ${formatRequestDate(request.createdAt)}`;
+            status.textContent = `Status: ${request.status || 'Submitted'} · ${formatRequestDate(request.createdAt)}`;
             article.append(title, details, status);
             requestList.appendChild(article);
           });

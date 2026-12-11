@@ -60,7 +60,7 @@
         if (!duration) throw new Error(`Saved bot "${bot.name}" has an unsupported duration.`);
         return {
           ...bot,
-          selectedSymbol: String(bot.openPosition?.symbol || bot.selectedSymbol || '').toUpperCase(),
+          selectedSymbol: String(bot.openPosition?.symbol || '').toUpperCase(),
           realizedPnl: Number(bot.realizedPnl) || 0,
           totalLosses: Number.isFinite(Number(bot.totalLosses))
             ? Math.max(0, Number(bot.totalLosses))
@@ -166,7 +166,7 @@
     if (!bots.length) {
       const empty = document.createElement('p');
       empty.className = 'autopilot-empty';
-      empty.textContent = 'No Auto Pilot bots yet. Choose a coin and approve simulated paper trading when creating one.';
+      empty.textContent = 'No Auto Pilot bots yet. Create one to scan all supported markets and start simulated paper trading.';
       botList.appendChild(empty);
       renderSummary();
       renderHistory();
@@ -188,7 +188,7 @@
 
       const summary = document.createElement('div');
       summary.className = 'autopilot-bot-details';
-      addDetail(summary, 'Selected coin', bot.openPosition?.symbol || bot.selectedSymbol || 'Choose a coin');
+      addDetail(summary, 'Current market', bot.openPosition?.symbol || bot.selectedSymbol || 'Scanning all markets');
       addDetail(summary, 'Virtual cash', money(bot.balance));
       addDetail(summary, 'Realized P/L', money(bot.realizedPnl));
       const openPnl = bot.openPosition
@@ -217,32 +217,8 @@
 
       const actions = document.createElement('div');
       actions.className = 'autopilot-bot-actions';
-      if (bot.status === 'paused' && !bot.openPosition) {
-        const marketLabel = document.createElement('label');
-        marketLabel.className = 'autopilot-market-select';
-        marketLabel.textContent = 'Coin';
-        const marketSelect = document.createElement('select');
-        marketSelect.dataset.action = 'select-market';
-        marketSelect.dataset.botId = bot.id;
-        const placeholder = document.createElement('option');
-        placeholder.value = '';
-        placeholder.textContent = 'Choose a coin';
-        marketSelect.appendChild(placeholder);
-        Object.keys(marketPairs).forEach((symbol) => {
-          const option = document.createElement('option');
-          option.value = symbol;
-          option.textContent = `${symbol}/USDT`;
-          marketSelect.appendChild(option);
-        });
-        marketSelect.value = bot.selectedSymbol || '';
-        marketLabel.appendChild(marketSelect);
-        card.appendChild(marketLabel);
-      }
       if (bot.status === 'paused') {
-        const startButton = makeActionButton('Start Auto Pilot', 'start', bot.id, 'btn-primary');
-        startButton.disabled = !bot.selectedSymbol;
-        if (!bot.selectedSymbol) startButton.title = 'Choose a coin before starting Auto Pilot.';
-        actions.appendChild(startButton);
+        actions.appendChild(makeActionButton('Start Auto Pilot', 'start', bot.id, 'btn-primary'));
       }
       if (bot.status === 'running' || bot.status === 'finishing') {
         actions.appendChild(makeActionButton('Pause bot', 'pause', bot.id, 'btn-ghost'));
@@ -574,10 +550,9 @@
       announce(`${bot.name} reached its realized profit goal of ${money(bot.goalUsd)}.`);
       return;
     }
-    const selectedMarket = markets.filter((market) => market.symbol === bot.selectedSymbol);
-    const candidate = chooseCandidate(bot, selectedMarket);
+    const candidate = chooseCandidate(bot, markets);
     if (!candidate) {
-      announce(`${bot.name} found no positive-momentum, $1M-volume signal for ${bot.selectedSymbol || 'its selected coin'} this scan. It will check again.`);
+      announce(`${bot.name} found no positive-momentum, $1M-volume signal across the supported markets this scan. It will check again.`);
       return;
     }
     openPaperPosition(bot, candidate);
@@ -626,10 +601,6 @@
       announce('This bot has no saved paper-trading authorization. Create it again and accept the consent checkbox before starting.', true);
       return;
     }
-    if (!Object.prototype.hasOwnProperty.call(marketPairs, bot.selectedSymbol)) {
-      announce(`${bot.name} needs a supported coin selected before it can start.`, true);
-      return;
-    }
     if (bot.balance < minimumTradeUsd) {
       announce(`${bot.name} needs at least $0.01 in virtual balance before it can buy.`, true);
       return;
@@ -662,7 +633,7 @@
     }
     startCycleTimer();
     renderBots();
-    announce(`${bot.name} started. It monitors ${bot.selectedSymbol}/USDT every 15 seconds and uses paper funds only.`);
+    announce(`${bot.name} started. It scans all supported markets every 15 seconds and chooses the best positive-momentum, liquid market. Paper funds only.`);
     await runCycle();
   }
 
@@ -686,24 +657,28 @@
     }
   }
 
-  createForm.addEventListener('submit', (event) => {
+  createForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const name = document.getElementById('autoPilotBotName').value.trim();
     const startingBalance = Number(document.getElementById('autoPilotBudget').value);
     const tradeCapUsd = Number(document.getElementById('autoPilotTradeCap').value);
-    const selectedSymbol = document.getElementById('autoPilotCoin').value;
     const buyAmountUsd = Number(document.getElementById('autoPilotBuyAmount').value);
     const sellAmountUsd = Number(document.getElementById('autoPilotSellAmount').value);
     const durationKey = document.getElementById('autoPilotDuration').value;
     const goalUsd = Number(document.getElementById('autoPilotGoal').value);
     const consentGranted = document.getElementById('autoPilotConsent').checked;
-    if (!name || name.length > 32 || !Object.prototype.hasOwnProperty.call(marketPairs, selectedSymbol)
+    const activeCount = bots.filter((item) => item.status === 'running' || item.status === 'finishing').length;
+    if (activeCount >= maxActiveBots) {
+      announce(`Only ${maxActiveBots} bots can run at the same time. Pause another bot before creating this one.`, true);
+      return;
+    }
+    if (!name || name.length > 32
       || !Number.isFinite(startingBalance) || startingBalance < minimumTradeUsd
       || !Number.isFinite(tradeCapUsd) || tradeCapUsd < minimumTradeUsd || tradeCapUsd > startingBalance
       || !Number.isFinite(buyAmountUsd) || buyAmountUsd < minimumTradeUsd || buyAmountUsd > tradeCapUsd
       || !Number.isFinite(sellAmountUsd) || sellAmountUsd < minimumTradeUsd
       || !Number.isFinite(goalUsd) || goalUsd <= 0 || !durationOptions[durationKey] || !consentGranted) {
-      announce('Choose a supported coin, enter a name, set a positive balance, buy amount (at least $0.01 and no more than the trade cap), sell amount and goal, choose a duration, and accept the paper-trading authorization.', true);
+      announce('Enter a name, set a positive balance, buy amount (at least $0.01 and no more than the trade cap), sell amount and goal, choose a duration, and accept the paper-trading authorization.', true);
       return;
     }
 
@@ -723,7 +698,7 @@
       endsAt: null,
       realizedPnl: 0,
       totalLosses: 0,
-      selectedSymbol,
+      selectedSymbol: '',
       openPosition: null,
       trades: [],
       learning: {},
@@ -738,7 +713,6 @@
     createForm.reset();
     document.getElementById('autoPilotBudget').value = '1000';
     document.getElementById('autoPilotTradeCap').value = '100';
-    document.getElementById('autoPilotCoin').value = '';
     document.getElementById('autoPilotBuyAmount').value = '25';
     document.getElementById('autoPilotSellAmount').value = '25';
     document.getElementById('autoPilotDuration').value = '24h';
@@ -746,7 +720,8 @@
     renderBots();
     settingsDisclosure.open = false;
     runningDetails.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    announce(`${name} created for ${selectedSymbol} and paused. Start it when you are ready; it uses simulated paper trades only.`);
+    announce(`${name} created and scanning all supported markets. It uses simulated paper trades only.`);
+    await startBot(bot);
   });
 
   botList.addEventListener('click', (event) => {
@@ -767,24 +742,6 @@
       } else {
         bots.unshift(bot);
       }
-    }
-  });
-
-  botList.addEventListener('change', (event) => {
-    const select = event.target.closest('select[data-action="select-market"]');
-    if (!select) return;
-    const bot = bots.find((item) => item.id === select.dataset.botId);
-    if (!bot || bot.status !== 'paused' || bot.openPosition) return;
-    if (!Object.prototype.hasOwnProperty.call(marketPairs, select.value)) {
-      bot.selectedSymbol = '';
-      if (persistBots()) renderBots();
-      announce('Choose a supported coin before starting this Auto Pilot bot.', true);
-      return;
-    }
-    bot.selectedSymbol = select.value;
-    if (persistBots()) {
-      renderBots();
-      announce(`${bot.name} is configured for ${bot.selectedSymbol}.`);
     }
   });
 

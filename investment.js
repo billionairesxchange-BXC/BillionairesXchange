@@ -876,7 +876,7 @@ availableCompanies.forEach((company) => {
   const companyType = document.createElement('small');
   companyType.textContent = [company.country || company.listingCountry, company.isRegistered ? 'Added by you' : 'Available company']
     .filter(Boolean)
-    .join(' Â· ');
+    .join(' · ');
   details.append(companyName, companyType);
   option.append(logo, details);
 
@@ -985,7 +985,7 @@ if (requestedCompanyName) {
     investmentSelection.hidden = true;
     selectedCompanyDetails.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else {
-    investmentSelection.textContent = `â€œ${requestedCompanyName}â€ is not currently listed. Review the available company profiles below.`;
+    investmentSelection.textContent = `"${requestedCompanyName}" is not currently listed. Review the available company profiles below.`;
     document.querySelector('[data-investment="Company"]').click();
   }
 }
@@ -1143,7 +1143,7 @@ function renderStockListings() {
     const companyName = document.createElement('strong');
     companyName.textContent = company.name;
     const companySector = document.createElement('small');
-    companySector.textContent = `${company.symbol}.${company.exchange} Â· ${company.sector}${company.currency ? ` Â· ${company.currency}` : ''}${company.sources?.length ? ` Â· ${company.sources.join(', ')}` : ''}`;
+    companySector.textContent = `${company.symbol}.${company.exchange} · ${company.sector}${company.currency ? ` · ${company.currency}` : ''}${company.sources?.length ? ` · ${company.sources.join(', ')}` : ''}`;
     details.append(companyName, companySector);
     option.append(logo, details);
 
@@ -1180,7 +1180,7 @@ async function showStocksByCountry(country) {
   selectedStockCountry = country;
   stockCountryChoices.hidden = true;
   stockCompanySection.hidden = false;
-  stockCompanyLabel.textContent = `${getStockCountryName(country)} Â· ${country.market || `${country.exchanges.length} supported exchange${country.exchanges.length === 1 ? '' : 's'}`}`;
+  stockCompanyLabel.textContent = `${getStockCountryName(country)} · ${country.market || `${country.exchanges.length} supported exchange${country.exchanges.length === 1 ? '' : 's'}`}`;
   stockCompanySearch.value = '';
   stockLoadMoreButton.hidden = true;
   stockCompanyChoices.replaceChildren();

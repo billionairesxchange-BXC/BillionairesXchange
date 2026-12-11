@@ -1421,7 +1421,7 @@ header.topbar .nav-actions .btn:hover {
   }
 
   .bill-payment-side li::before {
-    content: "â€¢";
+    content: "•";
     position: absolute;
     left: 0;
     top: 0;
@@ -2162,9 +2162,12 @@ section {
   width: 26px;
   height: 26px;
   place-items: center;
-  border-radius: 50%;
-  background: #262626;
-  object-fit: cover;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  object-fit: contain;
+  mix-blend-mode: screen;
   color: var(--white);
   font-size: .5rem;
   font-weight: 800;
@@ -3387,7 +3390,9 @@ body.positions-market-view-fullscreen-active {
 }
 
 .chart-trade-ticket-actions > .chart-ticket-buy {
-  border: 2px solid #22c55e;
+  border: 2px solid #31d598 !important;
+  border-color: #31d598 !important;
+  box-shadow: inset 0 0 0 1px rgba(49, 213, 152, .18);
   background: #16a34a;
 }
 
@@ -3397,7 +3402,9 @@ body.positions-market-view-fullscreen-active {
 }
 
 .chart-trade-ticket-actions > .chart-ticket-sell {
-  border: 2px solid #f87171;
+  border: 2px solid #ff5968 !important;
+  border-color: #ff5968 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 89, 104, .18);
   background: #dc2626;
 }
 
@@ -3746,7 +3753,7 @@ body.positions-market-view-fullscreen-active {
 .advanced-market-rail {
   display: none;
   flex-direction: column;
-  gap: .85rem;
+  gap: 0;
   min-height: 0;
   padding: 1rem;
   border: 1px solid rgba(245, 245, 245, .28);
@@ -3996,8 +4003,8 @@ body.positions-market-view-fullscreen-active {
 
 .advanced-orderbook-papery {
   display: grid;
-  gap: .55rem;
-  padding-top: .75rem;
+  gap: 0;
+  padding-top: 0;
   border-top: 1px solid rgba(245, 245, 245, .14);
 }
 
@@ -4042,12 +4049,21 @@ body.positions-market-view-fullscreen-active {
   min-width: 0;
 }
 
+.positions-chart-panel.is-advanced .advanced-trading-main #advancedPanelChart,
+.positions-chart-panel.is-advanced .advanced-trading-main #positionsChartStatus,
+.positions-chart-panel.is-advanced .advanced-trading-main .advanced-live-market-banner,
+.positions-chart-panel.is-advanced .advanced-trading-main .advanced-chart-orderbar {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
 .advanced-live-market-banner {
   display: none;
   align-items: center;
   gap: 0;
   min-width: 0;
   margin-top: 0;
+  margin-bottom: 0;
   padding: 0 .55rem;
   border: 1px solid rgba(245, 245, 245, .28);
   border-radius: 6px;
@@ -4468,11 +4484,23 @@ body.positions-market-view-fullscreen-active {
   box-shadow: none;
 }
 
+.trade-page .advanced-timebar button[aria-pressed="true"],
+.trade-page .advanced-timebar button.is-active,
+.trade-page .advanced-timebar-more-options button[aria-pressed="true"] {
+  color: #101010 !important;
+  background: var(--primary-gold) !important;
+  border: 1px solid var(--primary-gold) !important;
+  border-radius: 4px;
+  font-weight: 800;
+  box-shadow: 0 0 0 1px rgba(255, 215, 79, .28), 0 0 10px rgba(255, 215, 79, .16);
+}
+
 .advanced-chart-orderbar {
   display: flex;
   flex-direction: column;
   gap: 0;
   margin: 0;
+  border-top: 0;
 }
 
 .advanced-chart-orderbar .positions-chart-price-actions {
@@ -4514,6 +4542,7 @@ body.positions-market-view-fullscreen-active {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .75rem;
+  margin-top: 0;
 }
 
 .trade-order-side-tabs {
@@ -4528,7 +4557,7 @@ body.positions-market-view-fullscreen-active {
   padding: .5rem;
   border: 1px solid rgba(148, 157, 176, .24);
   border-radius: 5px;
-  background: #171a20;
+  background: transparent;
 }
 
 .trade-order-type-tabs {
@@ -4742,7 +4771,7 @@ body.positions-market-view-fullscreen-active {
 .advanced-rail-section {
   display: flex;
   flex-direction: column;
-  gap: .75rem;
+  gap: 0;
   min-height: 0;
   margin: 0;
 }
@@ -4935,7 +4964,7 @@ body.positions-market-view-fullscreen-active {
 
 .advanced-paper-trades {
   display: grid;
-  gap: .55rem;
+  gap: 0;
   max-height: 220px;
   overflow-y: auto;
 }
@@ -5022,6 +5051,7 @@ body.positions-market-view-fullscreen-active {
   .positions-chart-panel.is-advanced .advanced-trading-main {
     grid-area: chart;
     display: flex;
+    gap: 0;
     flex-direction: column;
     min-width: 0;
   }
@@ -7763,6 +7793,32 @@ body.positions-market-view-fullscreen-active {
   cursor: pointer;
 }
 
+.bot-candle-size-control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: .35rem;
+  color: var(--light-gold);
+  font-size: .72rem;
+}
+
+.bot-candle-size-control input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--primary-gold);
+}
+
+.bot-candle-size-control output {
+  color: #a7afbd;
+}
+
+.bot-candle-size-lock {
+  justify-content: flex-start;
+}
+
 .bot-chart-tool-popover input[type="checkbox"] {
   width: .95rem;
   height: .95rem;
@@ -10219,9 +10275,12 @@ input[type="reset"],
   width: 30px;
   height: 30px;
   place-items: center;
-  border-radius: 0;
-  background: transparent;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
   object-fit: contain;
+  mix-blend-mode: screen;
   color: var(--white);
   font-size: 0.62rem;
   font-weight: 800;

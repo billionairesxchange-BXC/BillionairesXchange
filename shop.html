@@ -90,25 +90,25 @@
               <section class="grocery-country" aria-labelledby="jamaicaGroceryHeading">
                 <h4 id="jamaicaGroceryHeading">Jamaica</h4>
                 <ul>
-                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Hi-Lo+Food+Stores+Jamaica" target="_blank" rel="noopener noreferrer">Hi-Lo Food Stores <span aria-hidden="true">â†—</span></a></li>
-                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=MegaMart+Jamaica" target="_blank" rel="noopener noreferrer">MegaMart <span aria-hidden="true">â†—</span></a></li>
-                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=PriceSmart+Jamaica" target="_blank" rel="noopener noreferrer">PriceSmart <span aria-hidden="true">â†—</span></a></li>
+                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Hi-Lo+Food+Stores+Jamaica" target="_blank" rel="noopener noreferrer">Hi-Lo Food Stores <span aria-hidden="true">↗</span></a></li>
+                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=MegaMart+Jamaica" target="_blank" rel="noopener noreferrer">MegaMart <span aria-hidden="true">↗</span></a></li>
+                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=PriceSmart+Jamaica" target="_blank" rel="noopener noreferrer">PriceSmart <span aria-hidden="true">↗</span></a></li>
                 </ul>
               </section>
               <section class="grocery-country" aria-labelledby="usGroceryHeading">
                 <h4 id="usGroceryHeading">United States</h4>
                 <ul>
-                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Walmart+grocery+store+United+States" target="_blank" rel="noopener noreferrer">Walmart <span aria-hidden="true">â†—</span></a></li>
-                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Kroger+grocery+store+United+States" target="_blank" rel="noopener noreferrer">Kroger <span aria-hidden="true">â†—</span></a></li>
-                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Target+grocery+store+United+States" target="_blank" rel="noopener noreferrer">Target <span aria-hidden="true">â†—</span></a></li>
+                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Walmart+grocery+store+United+States" target="_blank" rel="noopener noreferrer">Walmart <span aria-hidden="true">↗</span></a></li>
+                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Kroger+grocery+store+United+States" target="_blank" rel="noopener noreferrer">Kroger <span aria-hidden="true">↗</span></a></li>
+                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Target+grocery+store+United+States" target="_blank" rel="noopener noreferrer">Target <span aria-hidden="true">↗</span></a></li>
                 </ul>
               </section>
               <section class="grocery-country" aria-labelledby="ukGroceryHeading">
                 <h4 id="ukGroceryHeading">United Kingdom</h4>
                 <ul>
-                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Tesco+supermarket+United+Kingdom" target="_blank" rel="noopener noreferrer">Tesco <span aria-hidden="true">â†—</span></a></li>
-                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Sainsbury%27s+supermarket+United+Kingdom" target="_blank" rel="noopener noreferrer">Sainsbury's <span aria-hidden="true">â†—</span></a></li>
-                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=ASDA+supermarket+United+Kingdom" target="_blank" rel="noopener noreferrer">ASDA <span aria-hidden="true">â†—</span></a></li>
+                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Tesco+supermarket+United+Kingdom" target="_blank" rel="noopener noreferrer">Tesco <span aria-hidden="true">↗</span></a></li>
+                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Sainsbury%27s+supermarket+United+Kingdom" target="_blank" rel="noopener noreferrer">Sainsbury's <span aria-hidden="true">↗</span></a></li>
+                  <li><a href="https://www.google.com/maps/search/?api=1&amp;query=ASDA+supermarket+United+Kingdom" target="_blank" rel="noopener noreferrer">ASDA <span aria-hidden="true">↗</span></a></li>
                 </ul>
               </section>
             </div>
@@ -258,7 +258,7 @@
           ['UGX', 'Ugandan Shilling'], ['MAD', 'Moroccan Dirham'], ['DZD', 'Algerian Dinar'],
           ['ETB', 'Ethiopian Birr'], ['XOF', 'West African CFA Franc'], ['XAF', 'Central African CFA Franc'],
           ['AUD', 'Australian Dollar'], ['NZD', 'New Zealand Dollar'], ['FJD', 'Fijian Dollar'],
-          ['PGK', 'Papua New Guinea Kina'], ['WST', 'Samoan Tala'], ['TOP', 'Tongan Paâ€™anga'],
+          ['PGK', 'Papua New Guinea Kina'], ['WST', 'Samoan Tala'], ['TOP', "Tongan Pa'anga"],
           ['VUV', 'Vanuatu Vatu']
         ];
         let exchangeRates = { USD: 1 };
@@ -417,10 +417,10 @@
                 return;
               }
               const convertedPrice = proportionalPrice * exchangeRate;
-              estimate.textContent = `Estimated price: ${money(proportionalPrice)} USD Â· ${money(convertedPrice, currency)} ${currency}`;
+              estimate.textContent = `Estimated price: ${money(proportionalPrice)} USD · ${money(convertedPrice, currency)} ${currency}`;
               rateInfo.textContent = currency === 'USD'
                 ? '1 USD = 1.00 USD'
-                : `1 USD = ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${currency}${exchangeRateUpdatedAt ? ` Â· Rate updated ${exchangeRateUpdatedAt.toLocaleTimeString()}` : ''}`;
+                : `1 USD = ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${currency}${exchangeRateUpdatedAt ? ` · Rate updated ${exchangeRateUpdatedAt.toLocaleTimeString()}` : ''}`;
             };
 
             chooseAmountButton.addEventListener('click', async () => {

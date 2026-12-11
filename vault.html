@@ -56,7 +56,7 @@
 
         <section class="card-glass vault-lock-panel" id="vaultLockPanel" aria-labelledby="vaultLockHeading">
           <h3 id="vaultLockHeading">Vault locked</h3>
-          <p id="vaultLockMessage">Checking your accountâ€¦</p>
+          <p id="vaultLockMessage">Checking your account...</p>
           <p id="vaultLoginRequired" hidden><a class="btn btn-primary" href="verification.html#login">Sign in to continue</a></p>
           <form class="bill-payment-form" id="vaultUnlockForm" hidden>
             <label for="vaultUnlockPin">
@@ -341,7 +341,7 @@
           return;
         }
         if (!currentUser.email) {
-          recoveryStatus.textContent = 'This account has no password-based sign-in. Sign out and use the accountâ€™s normal sign-in method to recover access.';
+          recoveryStatus.textContent = 'This account has no password-based sign-in. Sign out and use the account's normal sign-in method to recover access.';
           return;
         }
 
@@ -463,7 +463,7 @@
           title.textContent = transaction.sourceLabel || 'Savings transfer';
           const description = document.createElement('small');
           const unit = transaction.unit || transaction.currency || '';
-          description.textContent = `${transaction.sourceType === 'coin' ? 'Coin holding' : 'Company contract'} Â· ${Number(transaction.amount).toLocaleString(undefined, { maximumFractionDigits: 8 })} ${unit}`;
+          description.textContent = `${transaction.sourceType === 'coin' ? 'Coin holding' : 'Company contract'} · ${Number(transaction.amount).toLocaleString(undefined, { maximumFractionDigits: 8 })} ${unit}`;
           const createdAt = document.createElement('time');
           const date = transaction.createdAt?.toDate?.() || new Date(transaction.createdAt || Date.now());
           createdAt.dateTime = date.toISOString();
@@ -498,7 +498,7 @@
           if (current) current.quantity += quantity;
           else eligible.set(symbol, {
             id: `coin:${symbol}`,
-            label: `${symbol} Â· ${quantity.toLocaleString(undefined, { maximumFractionDigits: 8 })} held`,
+            label: `${symbol} · ${quantity.toLocaleString(undefined, { maximumFractionDigits: 8 })} held`,
             unit: symbol,
             quantity
           });
@@ -516,7 +516,7 @@
           if (order.side === 'BUY' && availableSymbols.has(symbol) && !eligible.has(symbol)) {
             const quantity = Number(order.quantity);
             if (Number.isFinite(quantity) && quantity > 0) {
-              eligible.set(symbol, { id: `coin:${symbol}`, label: `${symbol} Â· ${quantity} purchased`, unit: symbol, quantity });
+              eligible.set(symbol, { id: `coin:${symbol}`, label: `${symbol} · ${quantity} purchased`, unit: symbol, quantity });
             }
           }
         });
@@ -551,7 +551,7 @@
           .map((contract) => ({
             id: `company:${contract.id}`,
             contractId: contract.id,
-            label: `${contract.companyName} Â· ${Number(contract.amount).toLocaleString()} ${String(contract.currency || 'USD').toUpperCase()} contract`,
+            label: `${contract.companyName} · ${Number(contract.amount).toLocaleString()} ${String(contract.currency || 'USD').toUpperCase()} contract`,
             unit: String(contract.currency || 'USD').toUpperCase(),
             amount: Number(contract.amount),
             companyName: contract.companyName
@@ -572,7 +572,7 @@
           updateTransferSummary();
           return;
         }
-        setSourcePlaceholder('Loading available sourcesâ€¦');
+        setSourcePlaceholder('Loading available sources...');
         try {
           const availableSources = type === 'coin' ? await loadCoinSources() : await loadCompanySources();
           const savedBySource = new Map();
@@ -587,8 +587,8 @@
               ...source,
               ...(type === 'coin' ? { quantity: remaining } : { amount: remaining }),
               label: type === 'coin'
-                ? `${source.unit} Â· ${remaining.toLocaleString(undefined, { maximumFractionDigits: 8 })} available`
-                : `${source.companyName} Â· ${remaining.toLocaleString()} ${source.unit} available`
+                ? `${source.unit} · ${remaining.toLocaleString(undefined, { maximumFractionDigits: 8 })} available`
+                : `${source.companyName} · ${remaining.toLocaleString()} ${source.unit} available`
             };
           }).filter((source) => (type === 'coin' ? source.quantity : source.amount) > 0);
           sourceSelect.replaceChildren(new Option(

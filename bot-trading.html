@@ -130,6 +130,15 @@
                 <button type="button" data-bot-chart-style="bars" aria-pressed="false">Bars</button>
                 <button type="button" data-bot-chart-style="line" aria-pressed="false">Line</button>
                 <button type="button" data-bot-chart-style="area" aria-pressed="false">Area</button>
+                <label class="bot-candle-size-control">
+                  <span>Candle size</span>
+                  <input id="botCandleSizeRange" type="range" min="10" max="90" step="1" value="80" />
+                  <output id="botCandleSizeOutput" for="botCandleSizeRange">80%</output>
+                </label>
+                <label class="bot-candle-size-lock">
+                  <input id="botCandleSizeLock" type="checkbox" checked />
+                  <span>Lock candle size</span>
+                </label>
               </div>
               <div class="bot-chart-tool-popover" id="botChartIndicatorOptions" role="group" aria-label="Technical indicators" hidden>
                 <strong>Technical indicators</strong>
@@ -158,14 +167,14 @@
         <dialog class="bot-configuration-dialog" id="botConfigurationSummaryDialog" aria-labelledby="botConfigurationSummaryTitle">
           <div class="bot-configuration-dialog-head">
             <h3 id="botConfigurationSummaryTitle">Bot Configuration Summary</h3>
-            <button class="btn btn-ghost" id="closeBotConfigurationSummaryButton" type="button" aria-label="Close bot configuration summary">Ã—</button>
+            <button class="btn btn-ghost" id="closeBotConfigurationSummaryButton" type="button" aria-label="Close bot configuration summary">×</button>
           </div>
           <dl class="bot-configuration-summary" id="botConfigurationSummary"></dl>
         </dialog>
         <dialog class="bot-configuration-dialog bot-wallet-pin-dialog" id="botWalletPinDialog" aria-labelledby="botWalletPinTitle">
           <div class="bot-configuration-dialog-head">
             <h3 id="botWalletPinTitle">Verify wallet PIN</h3>
-            <button class="btn btn-ghost" id="closeBotWalletPinDialog" type="button" aria-label="Cancel full screen">Ã—</button>
+            <button class="btn btn-ghost" id="closeBotWalletPinDialog" type="button" aria-label="Cancel full screen">×</button>
           </div>
           <p id="botWalletPinDescription">Enter your wallet PIN to open the Trading Bot full screen.</p>
           <form id="botWalletPinForm">
@@ -263,18 +272,6 @@
                       <label>Maximum per trade (USD)
                         <input id="autoPilotTradeCap" type="number" min="20" max="1000000" step="1" value="100" required />
                       </label>
-                      <label>Coin to scan
-                        <select id="autoPilotCoin" required>
-                          <option value="">Choose a coin</option>
-                          <option value="BTC">Bitcoin (BTC)</option>
-                          <option value="ETH">Ethereum (ETH)</option>
-                          <option value="XRP">XRP (XRP)</option>
-                          <option value="SOL">Solana (SOL)</option>
-                          <option value="ADA">Cardano (ADA)</option>
-                          <option value="DOT">Polkadot (DOT)</option>
-                          <option value="DOGE">Dogecoin (DOGE)</option>
-                        </select>
-                      </label>
                       <label>Paper buy amount (USD)
                         <input id="autoPilotBuyAmount" type="number" min="0.01" max="1000000" step="0.01" value="25" required />
                       </label>
@@ -341,7 +338,7 @@
         <dialog class="bot-configuration-dialog bot-settings-dialog" id="botSettingsDialog" aria-labelledby="botSettingsDialogTitle">
           <div class="bot-configuration-dialog-head">
             <h3 id="botSettingsDialogTitle">Bot Configuration</h3>
-            <button class="btn btn-ghost" id="closeBotSettingsDialog" type="button" aria-label="Close bot configuration">Ã—</button>
+            <button class="btn btn-ghost" id="closeBotSettingsDialog" type="button" aria-label="Close bot configuration">×</button>
           </div>
           <div class="bot-control-panels">
             <section class="bot-controls">
@@ -560,6 +557,9 @@
       const botChartAiButton = document.getElementById('botChartAiButton');
       const botChartStyleButton = document.getElementById('botChartStyleButton');
       const botChartStyleOptions = document.getElementById('botChartStyleOptions');
+      const botCandleSizeRange = document.getElementById('botCandleSizeRange');
+      const botCandleSizeOutput = document.getElementById('botCandleSizeOutput');
+      const botCandleSizeLock = document.getElementById('botCandleSizeLock');
       const botChartIndicatorsButton = document.getElementById('botChartIndicatorsButton');
       const botChartIndicatorOptions = document.getElementById('botChartIndicatorOptions');
       const botChartNotificationsButton = document.getElementById('botChartNotificationsButton');
@@ -652,6 +652,7 @@
       let marketOpportunityPending = false;
       let marketGreetingName = '';
       let marketVoiceGreetingStarted = false;
+      let marketVoiceRecognitionActive = false;
       const rejectedMarketPairs = new Set();
       const MarketSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       let marketVoiceEnabled = Boolean(MarketSpeechRecognition);
@@ -668,29 +669,54 @@
       const botChartTools = (() => {
         try {
           const saved = JSON.parse(localStorage.getItem('makingsBotChartTools') || '{}');
+          const positionPreferences = JSON.parse(localStorage.getItem('makingsTradeChartPreferences') || '{}');
+          const legacyPositionTools = JSON.parse(localStorage.getItem('positionsChartTools') || '{}');
+          const sharedCandleStyle = positionPreferences.candleStyle || legacyPositionTools.candleStyle || {};
+          const sharedMargins = positionPreferences.margins || {};
+          const sharedChartType = ['candles', 'bars', 'line', 'area'].includes(positionPreferences.chartType)
+            ? positionPreferences.chartType
+            : 'candles';
           return {
-            indicators: Array.isArray(saved.indicators) ? saved.indicators : [],
-            chartType: ['candles', 'bars', 'line', 'area'].includes(saved.chartType) ? saved.chartType : 'candles',
-            candleStyle: { bodyWidth: 82, wickWidth: 1.2 },
-            margins: {
-              top: Number.isFinite(Number(saved.margins?.top)) ? Math.min(80, Math.max(0, Number(saved.margins.top))) : 18,
-              right: Number.isFinite(Number(saved.margins?.right)) ? Math.min(180, Math.max(40, Number(saved.margins.right))) : 76,
-              bottom: Number.isFinite(Number(saved.margins?.bottom)) ? Math.min(100, Math.max(20, Number(saved.margins.bottom))) : 38,
-              left: Number.isFinite(Number(saved.margins?.left)) ? Math.min(100, Math.max(0, Number(saved.margins.left))) : 12
+            indicators: Array.isArray(positionPreferences.indicators)
+              ? positionPreferences.indicators
+              : Array.isArray(legacyPositionTools.indicators)
+                ? legacyPositionTools.indicators
+                : Array.isArray(saved.indicators) ? saved.indicators : [],
+            chartType: sharedChartType,
+            candleStyle: {
+              bodyWidth: Number.isFinite(Number(sharedCandleStyle.bodyWidth))
+                ? Math.min(90, Math.max(10, Number(sharedCandleStyle.bodyWidth)))
+                : 80,
+              wickWidth: Number.isFinite(Number(sharedCandleStyle.wickWidth))
+                ? Math.min(5, Math.max(1, Number(sharedCandleStyle.wickWidth)))
+                : 1,
+              locked: true
             },
-            height: Number(saved.height) >= 260 && Number(saved.height) <= 720 ? Number(saved.height) : 320,
-            width: Number(saved.width) >= 320 && Number(saved.width) <= 4000 ? Number(saved.width) : null,
+            margins: {
+              top: Number.isFinite(Number(sharedMargins.top)) ? Math.min(80, Math.max(0, Number(sharedMargins.top))) : (Number.isFinite(Number(saved.margins?.top)) ? Math.min(80, Math.max(0, Number(saved.margins.top))) : 18),
+              right: Number.isFinite(Number(sharedMargins.right)) ? Math.min(180, Math.max(40, Number(sharedMargins.right))) : (Number.isFinite(Number(saved.margins?.right)) ? Math.min(180, Math.max(40, Number(saved.margins.right))) : 72),
+              bottom: Number.isFinite(Number(sharedMargins.bottom)) ? Math.min(100, Math.max(20, Number(sharedMargins.bottom))) : (Number.isFinite(Number(saved.margins?.bottom)) ? Math.min(100, Math.max(20, Number(saved.margins.bottom))) : 38),
+              left: Number.isFinite(Number(sharedMargins.left)) ? Math.min(100, Math.max(0, Number(sharedMargins.left))) : (Number.isFinite(Number(saved.margins?.left)) ? Math.min(100, Math.max(0, Number(saved.margins.left))) : 12)
+            },
+            height: Number(positionPreferences.height) >= 260 && Number(positionPreferences.height) <= 720
+              ? Number(positionPreferences.height)
+              : (Number(saved.height) >= 260 && Number(saved.height) <= 720 ? Number(saved.height) : 320),
+            width: Number(positionPreferences.width) >= 320 && Number(positionPreferences.width) <= 4000
+              ? Number(positionPreferences.width)
+              : (Number(saved.width) >= 320 && Number(saved.width) <= 4000 ? Number(saved.width) : null),
             visibleCandles: Number.isInteger(Number(saved.visibleCandles)) && Number(saved.visibleCandles) >= 8 && Number(saved.visibleCandles) <= 500
               ? Math.max(50, [80, 120].includes(Number(saved.visibleCandles)) ? 50 : Number(saved.visibleCandles))
               : 50,
-            interval: ['1m', '5m', '15m', '1h', '4h'].includes(saved.interval) ? saved.interval : '1m',
+            interval: ['1s', '1m', '5m', '15m', '1h', '4h', '1d', '1w'].includes(positionPreferences.interval)
+              ? positionPreferences.interval
+              : (['1m', '5m', '15m', '1h', '4h'].includes(saved.interval) ? saved.interval : '1m'),
             market: typeof saved.market === 'string' ? saved.market.toUpperCase() : ''
           };
         } catch (error) {
           return {
             indicators: [],
             chartType: 'candles',
-            candleStyle: { bodyWidth: 82, wickWidth: 1.2 },
+            candleStyle: { bodyWidth: 80, wickWidth: 1, locked: true },
             margins: { top: 18, right: 76, bottom: 38, left: 12 },
             height: 320,
             width: null,
@@ -971,7 +997,7 @@
       async function scanMarkets(force = false) {
         if (marketScanInProgress || (marketOpportunityPending && !force)) return;
         marketScanInProgress = true;
-        marketScanStatus.textContent = 'Scanning all active USDT spot marketsâ€¦';
+        marketScanStatus.textContent = 'Scanning all active USDT spot markets...';
         marketOpportunity.hidden = true;
         try {
           const spotMarkets = await loadBotSpotMarkets();
@@ -1028,10 +1054,13 @@
           const formatMarketPrice = (price) => `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: price < 1 ? 8 : 2 })}`;
           const review = `${bestMarket.symbol}/USDT: ${momentumAssessment} at +${bestMarket.change.toFixed(2)}%, with ${formatMoney(bestMarket.volume)} in 24-hour trading volume. Latest price: ${formatMarketPrice(bestMarket.price)}.${dailyRangePercent === null ? '' : ` The 24-hour high-to-low range is ${dailyRangePercent.toFixed(2)}% of the current price.`} This is market information, not a prediction or a guarantee of profit.`;
           marketOpportunityDetails.textContent = review;
-          marketOpportunityPrompt.textContent = 'I am listening automatically. Say â€œnext marketâ€ or â€œgive me a different oneâ€ to skip, or â€œstart paper tradingâ€ / â€œtrade this marketâ€ and an amount (minimum $20). You can also choose the strategy and risk controls below.';
+          marketOpportunityPrompt.textContent = 'I am listening automatically. Say "next market" or "give me a different one" to skip, or "start paper trading" / "trade this market" and an amount (minimum $20). You can also choose the strategy and risk controls below.';
           marketOpportunityTradeForm.hidden = true;
           marketOpportunityStatus.textContent = '';
           marketOpportunity.hidden = false;
+          if (marketVoiceEnabled) {
+            speakMarketResponse(`I found ${review}. Say trade this market, next market, or give me a different market.`, () => listenForMarketVoiceReply());
+          }
           playMarketDetailsBtn.hidden = false;
           pauseMarketDetailsBtn.hidden = true;
           notifyTrade(`Market scan: ${review}`);
@@ -1053,7 +1082,9 @@
         if (marketSpeechAudioUrl) URL.revokeObjectURL(marketSpeechAudioUrl);
         marketSpeechAudio = null;
         marketSpeechAudioUrl = null;
-        const voiceStatus = marketOpportunity.hidden ? marketScanStatus : marketOpportunityStatus;
+        const voiceStatus = marketOpportunity.hidden
+          ? { textContent: '' }
+          : marketOpportunityStatus;
         const finishSpeech = () => {
           if (requestVersion !== marketSpeechRequestVersion || finished) return;
           finished = true;
@@ -1139,20 +1170,26 @@
       }
 
       function listenForMarketVoiceReply(mode = 'decision') {
-        if (!marketVoiceEnabled || !MarketSpeechRecognition) return;
-        const voiceStatus = marketOpportunity.hidden ? marketScanStatus : marketOpportunityStatus;
+        if (!marketVoiceEnabled || !MarketSpeechRecognition || marketVoiceRecognitionActive) return;
+        const voiceStatus = marketOpportunity.hidden
+          ? { textContent: '' }
+          : marketOpportunityStatus;
         let receivedResult = false;
         try {
           marketSpeechRecognition = new MarketSpeechRecognition();
           marketSpeechRecognition.lang = 'en-US';
           marketSpeechRecognition.interimResults = false;
           marketSpeechRecognition.maxAlternatives = 1;
+          if ('continuous' in marketSpeechRecognition) marketSpeechRecognition.continuous = false;
+          marketVoiceRecognitionActive = true;
           marketSpeechRecognition.addEventListener('start', () => {
             voiceStatus.textContent = mode === 'amount'
-              ? 'Listening for your USD amount. Say, for example, â€œ50 dollars,â€ or enter it below.'
-              : 'Listening automatically. Say â€œnext market,â€ â€œgive me a different one,â€ â€œstart paper trading,â€ or â€œtrade this market.â€';
+              ? 'Listening for your USD amount. Say, for example, "50 dollars," or enter it below.'
+              : 'Listening automatically. Say "next market," "give me a different one," "start paper trading," or "trade this market."';
           }, { once: true });
           marketSpeechRecognition.addEventListener('result', (event) => {
+            marketVoiceRecognitionActive = false;
+            try { marketSpeechRecognition.stop(); } catch (error) {}
             receivedResult = true;
             const transcript = event.results[0]?.[0]?.transcript?.trim();
             if (!transcript) {
@@ -1167,7 +1204,7 @@
               }
               const spokenAmount = parseMarketTradeAmount(transcript);
               if (!spokenAmount || spokenAmount < minimumTradeUsd) {
-                voiceStatus.textContent = `I heard â€œ${transcript}â€. Please say an amount of at least $20, or enter it below.`;
+                voiceStatus.textContent = `I heard "${transcript}". Please say an amount of at least $20, or enter it below.`;
                 marketOpportunityTradeForm.hidden = false;
                 marketTradeAmount.focus();
                 speakMarketResponse('The minimum trade is 20 dollars. Please say the amount again.', () => listenForMarketVoiceReply('amount'));
@@ -1182,19 +1219,26 @@
             respondToMarketVoice(transcript);
           }, { once: true });
           marketSpeechRecognition.addEventListener('error', (event) => {
+            marketVoiceRecognitionActive = false;
+            try { marketSpeechRecognition.abort(); } catch (error) {}
+            if (event.error === 'no-speech') {
+              window.setTimeout(() => listenForMarketVoiceReply(mode), 350);
+              return;
+            }
             voiceStatus.textContent = `Voice reply unavailable: ${event.error}. Try again or use the on-screen controls.`;
             if (!['no-speech', 'aborted', 'network'].includes(event.error)) {
               marketVoiceEnabled = false;
             }
           }, { once: true });
           marketSpeechRecognition.addEventListener('end', () => {
-            if (marketVoiceEnabled && !receivedResult) {
-              voiceStatus.textContent = 'Microphone on standby. Say a command whenever you are ready.';
-              window.setTimeout(() => listenForMarketVoiceReply(mode), 500);
+            marketVoiceRecognitionActive = false;
+            if (marketVoiceEnabled && !window.speechSynthesis?.speaking) {
+              window.setTimeout(() => listenForMarketVoiceReply(mode), 350);
             }
           }, { once: true });
           marketSpeechRecognition.start();
         } catch (error) {
+          marketVoiceRecognitionActive = false;
           voiceStatus.textContent = `Voice reply could not start: ${error.message}. Use the on-screen controls instead.`;
           marketVoiceEnabled = false;
         }
@@ -1273,12 +1317,12 @@
       async function executeVoiceMarketTrade() {
         const started = await executeMarketOpportunityTrade();
         if (!started && marketVoiceEnabled && bestMarket) {
-          speakMarketResponse(`${marketOpportunityStatus.textContent} You can correct the amount or settings, then say â€œtrade this marketâ€ or â€œkeep thisâ€ again.`, () => listenForMarketVoiceReply());
+          speakMarketResponse(`${marketOpportunityStatus.textContent} You can correct the amount or settings, then say "trade this market" or "keep this" again.`, () => listenForMarketVoiceReply());
         }
       }
 
       function normalizeMarketVoiceReply(transcript) {
-        return transcript.toLowerCase().replace(/[â€™]/g, "'").replace(/[.!?,]/g, ' ').replace(/\s+/g, ' ').trim();
+        return transcript.toLowerCase().replace(/['']/g, "'").replace(/[.!?,]/g, ' ').replace(/\s+/g, ' ').trim();
       }
 
       function isDifferentMarketRequest(transcript) {
@@ -1290,8 +1334,9 @@
           /\b(?:different|another|new)\s+(?:market|one|coin)\b/,
           /\b(?:i\s+)?(?:don't|dont|do not)\s+like\s+(?:this|that|it|this one|that one|this market|this coin)\b/,
           /\bnot\s+(?:this|that|this one|that one|this market|this coin|for me)\b/,
+          /^\s*skip\s*$/,
           /\bpass(?:\s+on)?\b/,
-          /\bskip\s+(?:this|it|the market|the coin)\b/,
+          /\bskip(?:\s+(?:this|it|the market|the coin|this market|this coin))?\b/,
           /\bmove\s+on\b/,
           /\bno\s+thanks\b/
         ];
@@ -1300,18 +1345,23 @@
 
       function isMarketScanRequest(transcript) {
         const reply = normalizeMarketVoiceReply(transcript);
-        return /\b(?:scan|rescan|search|check)\b.*\bmarkets?\b|\bmarkets?\b.*\b(?:scan|rescan|search|check)\b|\bscan again\b/.test(reply);
+        return /^(?:please\s+)?(?:scan|rescan|search|check)(?:\s+(?:the|all|available|different))?(?:\s+market(?:s)?|\s+coin(?:s)?)?(?:\s+again)?$/
+          || /\b(?:scan|rescan|search|check)\b.*\bmarkets?\b/
+          || /\bmarkets?\b.*\b(?:scan|rescan|search|check)\b/
+          || /\bscan again\b/.test(reply);
       }
 
       function isPaperTradeRequest(transcript) {
         const reply = normalizeMarketVoiceReply(transcript);
-        return /\b(?:start|begin|execute|place|open)\b.{0,24}\b(?:paper\s+)?trad(?:e|ing)\b/.test(reply)
-          || /\bpaper\s+trad(?:e|ing)\s+(?:this|the)\s+(?:market|coin)\b/.test(reply);
+        return /^(?:please\s+)?(?:trade|buy)(?:\s+(?:this|the|selected))?(?:\s+(?:market|coin))?$/.test(reply)
+          || /^(?:please\s+)?(?:start|begin|execute|place|open)(?:\s+(?:a|the))?(?:\s+paper)?\s+trad(?:e|ing)(?:\s+(?:this|the|selected)?\s*(?:market|coin))?$/.test(reply)
+          || /\b(?:start|begin|execute|place|open)\b.{0,24}\b(?:paper\s+)?trad(?:e|ing)\b/.test(reply)
+          || /\b(?:trade|buy)\s+(?:this|the|selected)\s+(?:market|coin)\b/.test(reply);
       }
 
       function respondToMarketVoice(transcript) {
         const reply = normalizeMarketVoiceReply(transcript);
-        marketOpportunityStatus.textContent = `I heard: â€œ${transcript}â€`;
+        marketOpportunityStatus.textContent = `I heard: "${transcript}"`;
         if (isMarketScanRequest(reply)) {
           speakMarketResponse('Okay, scanning the markets now.', async () => {
             await scanMarkets(true);
@@ -1331,15 +1381,15 @@
           return;
         }
         if (!bestMarket) {
-          marketScanStatus.textContent = 'No market is selected yet. Say â€œscan marketsâ€ to search again.';
-          speakMarketResponse('I do not have a market selected yet. Say â€œscan marketsâ€ and I will check again.', () => listenForMarketVoiceReply());
+          marketScanStatus.textContent = 'No market is selected yet. Say "scan markets" to search again.';
+          speakMarketResponse('I do not have a market selected yet. Say "scan markets" and I will check again.', () => listenForMarketVoiceReply());
           return;
         }
         if (/^(?:ok(?:ay)?|sure|all right|alright|got it)$/.test(reply)) {
           speakMarketResponse('Okay. I am listening.', () => listenForMarketVoiceReply());
           return;
         }
-        if (isPaperTradeRequest(reply) || /\b(?:like|yes|trade|buy|go ahead|keep|take|accept|choose)\b/.test(reply)) {
+        if (isPaperTradeRequest(reply)) {
           acceptMarketOpportunity();
           applyMarketTradeVoiceSettings(transcript);
           const amount = parseMarketTradeAmount(transcript);
@@ -1359,7 +1409,7 @@
           speakMarketResponse(`Okay. What amount would you like to trade? The minimum is 20 dollars. You can also say a strategy, risk level, stop-loss, and take-profit.`, () => listenForMarketVoiceReply('amount'));
           return;
         }
-        marketOpportunityStatus.textContent = `I heard: â€œ${transcript}â€. Say â€œnext market,â€ â€œgive me a different one,â€ â€œtrade this market,â€ or â€œkeep this.â€`;
+        marketOpportunityStatus.textContent = `I heard: "${transcript}". Say "next market," "give me a different one," "trade this market," or "keep this."`;
         speakMarketResponse('Okay. You can ask for the next market, ask for a different one, or say trade this market or keep this.', () => listenForMarketVoiceReply());
       }
 
@@ -1367,8 +1417,10 @@
         if (!marketVoiceEnabled || !MarketSpeechRecognition || !window.makingsAccountProfileReady || marketVoiceGreetingStarted) return;
         marketVoiceGreetingStarted = true;
         speakMarketResponse(getMarketGreeting(), () => listenForMarketVoiceReply());
-        const voiceStatus = marketOpportunity.hidden ? marketScanStatus : marketOpportunityStatus;
-        voiceStatus.textContent = getMarketGreeting();
+        const voiceStatus = marketOpportunity.hidden
+          ? { textContent: '' }
+          : marketOpportunityStatus;
+        if (!marketOpportunity.hidden) voiceStatus.textContent = getMarketGreeting();
       }
 
       function getMarketGreeting() {
@@ -1386,7 +1438,7 @@
         marketOpportunityPending = false;
         bestMarket = null;
         marketOpportunity.hidden = true;
-        marketScanStatus.textContent = 'Scanning again for the next top marketâ€¦';
+        marketScanStatus.textContent = 'Scanning again for the next top market...';
         scanMarkets(true).then(() => {
           if (marketVoiceEnabled) listenForMarketVoiceReply();
         });
@@ -1426,7 +1478,7 @@
         }
 
         startMarketTradeBtn.disabled = true;
-        marketOpportunityStatus.textContent = 'Checking the latest market priceâ€¦';
+        marketOpportunityStatus.textContent = 'Checking the latest market price...';
         try {
           const pair = bestMarket.pair;
           const quote = await fetchBotMarketData(`/api/v3/ticker/price?symbol=${encodeURIComponent(pair)}`);
@@ -1489,6 +1541,9 @@
           updatePerformancePanel();
           notifyTrade(`Market scan paper buy: ${quantity.toPrecision(8)} ${bestMarket.symbol} at ${formatMoney(currentPrice)} for ${formatMoney(amount)}. ${selectedStrategy}, ${selectedRisk} risk, ${stopLossPercent}% stop-loss, ${takeProfitPercent}% take-profit, ${selectedDuration.label} duration.`);
           marketScanStatus.textContent = `Paper trade started for ${bestMarket.symbol}/USDT. The bot will manage its risk limits and ${selectedDuration.label} duration.`;
+          if (marketVoiceEnabled) {
+            speakMarketResponse(`Paper trade started. ${quantity.toPrecision(6)} ${bestMarket.symbol} at ${formatMoney(currentPrice)}. The bot will announce trade results.`);
+          }
           marketOpportunity.hidden = true;
           marketOpportunityPending = false;
           bestMarket = null;
@@ -2332,6 +2387,32 @@
           botSettings = loadAccountBotSettings(botSettingsStorageKey);
           applyAccountBotSettings();
         }
+        if (event.key === 'makingsTradeChartPreferences' && event.newValue) {
+          try {
+            const shared = JSON.parse(event.newValue);
+            if (['candles', 'bars', 'line', 'area'].includes(shared.chartType)) botChartTools.chartType = shared.chartType;
+            if (shared.candleStyle) {
+              botChartTools.candleStyle.bodyWidth = Number.isFinite(Number(shared.candleStyle.bodyWidth))
+                ? Math.min(90, Math.max(10, Number(shared.candleStyle.bodyWidth)))
+                : botChartTools.candleStyle.bodyWidth;
+              botChartTools.candleStyle.wickWidth = Number.isFinite(Number(shared.candleStyle.wickWidth))
+                ? Math.min(5, Math.max(1, Number(shared.candleStyle.wickWidth)))
+                : botChartTools.candleStyle.wickWidth;
+            }
+            if (shared.margins) botChartTools.margins = shared.margins;
+            if (shared.height) botChartTools.height = shared.height;
+            if (shared.width) botChartTools.width = shared.width;
+            if (Array.isArray(shared.indicators)) botChartTools.indicators = shared.indicators;
+            if (['1s', '1m', '5m', '15m', '1h', '4h', '1d', '1w'].includes(shared.interval)) {
+              botChartTools.interval = shared.interval;
+              botState.chartInterval = shared.interval;
+            }
+            saveBotChartPreferences();
+            renderBotChart();
+          } catch (error) {
+            console.warn('Position chart preferences could not be applied to the Trading Bot chart:', error);
+          }
+        }
       });
       window.addEventListener('makings:account-currency-changed', (event) => {
         setAccountProfile(event.detail);
@@ -2374,9 +2455,9 @@
         const sharedSamples = botState.sharedTrainingCandles[coinSelect.value] || [];
         const closedTrades = botMemory.closedTrades.length;
         const historySummary = sharedSamples.length
-          ? `${sharedSamples.length} shared ${botState.sharedTrainingInterval[coinSelect.value] || ''} candles Â· ${samples.length} local price samples`
-          : `${samples.length} local price samples Â· shared candle history not loaded`;
-        botLearningStatus.textContent = `${historySummary} Â· ${closedTrades} closed paper trades Â· ${botMemory.lastTrainingAt ? `last trained ${new Date(botMemory.lastTrainingAt).toLocaleTimeString()}` : 'waiting to train'}. Historical results do not predict future returns.`;
+          ? `${sharedSamples.length} shared ${botState.sharedTrainingInterval[coinSelect.value] || ''} candles · ${samples.length} local price samples`
+          : `${samples.length} local price samples · shared candle history not loaded`;
+        botLearningStatus.textContent = `${historySummary} · ${closedTrades} closed paper trades · ${botMemory.lastTrainingAt ? `last trained ${new Date(botMemory.lastTrainingAt).toLocaleTimeString()}` : 'waiting to train'}. Historical results do not predict future returns.`;
       }
 
       function addFeedItem(message) {
@@ -2389,6 +2470,9 @@
       }
 
       function notifyTrade(message, type = 'success', realizedPnl = null) {
+        if (marketVoiceEnabled && (/^(AI BUY:|AI SELL:|Market scan:)/.test(message))) {
+          speakMarketResponse(message.replace(/^Market scan:\s*/, 'Market scan result: '));
+        }
         const isMarketScan = message.startsWith('Market scan:');
         const notificationPreview = isMarketScan && message.length > 120
           ? `${message.slice(0, 117).trimEnd()}...`
@@ -2475,7 +2559,7 @@
         aiRecommendation.textContent = action === 'HOLD' ? 'WAIT for a stronger signal' : `${action} only`;
         aiRecommendation.className = action === 'BUY' ? 'ai-buy' : 'ai-sell';
         aiConfidence.textContent = signalAccuracy
-          ? `${confidence.toFixed(0)}% Â· ${signalAccuracy.signals} ${action} signals`
+          ? `${confidence.toFixed(0)}% · ${signalAccuracy.signals} ${action} signals`
           : action === 'HOLD' ? 'No active signal' : 'No signal history';
         aiConfidence.title = signalAccuracy
           ? `Historical ${action} hit rate: ${confidence.toFixed(1)}% from ${signalAccuracy.signals} prior ${strategy.value} signals. This is historical performance, not a forecast.`
@@ -2486,7 +2570,7 @@
         aiMomentum.textContent = `${momentum >= 0 ? '+' : ''}${momentum.toFixed(2)}%`;
         aiTrend.textContent = trend >= 0 ? 'Bullish' : 'Bearish';
         aiVolatility.textContent = `${volatility.toFixed(2)}%`;
-        aiUpdated.textContent = `Analyzed at ${new Date().toLocaleTimeString()}. Confidence is the historical hit rate for this strategyâ€™s ${action === 'HOLD' ? 'current signal' : action} signals, not a probability forecast.`;
+        aiUpdated.textContent = `Analyzed at ${new Date().toLocaleTimeString()}. Confidence is the historical hit rate for this strategy's ${action === 'HOLD' ? 'current signal' : action} signals, not a probability forecast.`;
         manualBuyBtn.disabled = action !== 'BUY';
         manualSellBtn.disabled = action !== 'SELL';
         manualBuyBtn.textContent = action === 'BUY' ? 'AI Buy now' : 'Buy blocked by AI';
@@ -2500,6 +2584,26 @@
         botChartTools.interval = botState.chartInterval;
         botChartTools.market = coinSelect.value;
         localStorage.setItem('makingsBotChartTools', JSON.stringify(botChartTools));
+        try {
+          const sharedPreferences = JSON.parse(localStorage.getItem('makingsTradeChartPreferences') || '{}');
+          sharedPreferences.chartType = botChartTools.chartType;
+          sharedPreferences.candleStyle = {
+            bodyWidth: botChartTools.candleStyle.bodyWidth,
+            wickWidth: botChartTools.candleStyle.wickWidth
+          };
+          sharedPreferences.margins = botChartTools.margins;
+          sharedPreferences.height = botChartTools.height;
+          sharedPreferences.width = botChartTools.width;
+          sharedPreferences.indicators = botChartTools.indicators;
+          sharedPreferences.interval = botState.chartInterval;
+          localStorage.setItem('makingsTradeChartPreferences', JSON.stringify(sharedPreferences));
+          localStorage.setItem('positionsChartTools', JSON.stringify({
+            indicators: botChartTools.indicators,
+            candleStyle: sharedPreferences.candleStyle
+          }));
+        } catch (error) {
+          console.warn('Shared position chart preferences could not be synchronized:', error);
+        }
       }
 
       function getBotChartAvailableWidth() {
@@ -2637,9 +2741,9 @@
           ctx.stroke();
           ctx.restore();
         });
-        const candleWidth = Math.max(7, Math.min(14,
-          chartWidth / 49 * (botChartTools.candleStyle.bodyWidth / 100)
-        ));
+        const candleWidth = Math.max(2,
+          xStep * (botChartTools.candleStyle.bodyWidth / 100)
+        );
         if (botChartTools.chartType === 'line' || botChartTools.chartType === 'area') {
           ctx.beginPath();
           candles.forEach((candle, index) => {
@@ -2714,9 +2818,20 @@
           if (started) ctx.stroke();
         });
         tradeMarkers.forEach((marker) => {
-          const xRatio = chartEnd > chartStart ? (marker.time - chartStart) / (chartEnd - chartStart) : 1;
-          const markerX = padding.left + Math.max(0, Math.min(1, xRatio)) * chartWidth;
-          const markerY = y(marker.price);
+          let nearestIndex = 0;
+          let nearestDistance = Infinity;
+          candles.forEach((candle, index) => {
+            const distance = Math.abs(Number(candle.time) - marker.time);
+            if (distance < nearestDistance) {
+              nearestDistance = distance;
+              nearestIndex = index;
+            }
+          });
+          const nearestCandle = candles[nearestIndex];
+          const markerX = padding.left + nearestIndex * xStep;
+          const markerY = marker.kind === 'Sell'
+            ? y(nearestCandle.low) + 24
+            : y(nearestCandle.high) - 20;
           const label = `${marker.kind} ${formatPrice(marker.price)}`;
           ctx.save();
           ctx.strokeStyle = marker.color;
@@ -2748,7 +2863,7 @@
         });
         const chartSymbol = coinSelect.value || 'Market';
         ctx.fillStyle = '#f5deb3';
-        ctx.fillText(`${chartSymbol} / USDT Â· ${botState.chartInterval}`, padding.left, 14);
+        ctx.fillText(`${chartSymbol} / USDT · ${botState.chartInterval}`, padding.left, 14);
       }
 
       function connectBotChartStream(symbol, pair, interval, requestVersion, hostIndex = 0) {
@@ -2820,7 +2935,7 @@
               const spread = Math.max(close * 0.001, 0.000001);
               return { time: Number(sample.time) || Date.now(), open, high: Math.max(open, close) + spread, low: Math.max(0.000001, Math.min(open, close) - spread), close };
             });
-            botChartStatus.textContent = `${symbol} local simulated candles Â· ${botState.chartInterval}`;
+            botChartStatus.textContent = `${symbol} local simulated candles · ${botState.chartInterval}`;
           } else if (savedSamples.length) {
             botState.chartCandles = savedSamples.slice(-500).map((sample, index, samples) => {
               const close = Number(sample.price);
@@ -2828,7 +2943,7 @@
               const spread = Math.max(close * 0.001, 0.000001);
               return { time: Number(sample.time) || Date.now(), open, high: Math.max(open, close) + spread, low: Math.max(0.000001, Math.min(open, close) - spread), close };
             });
-            botChartStatus.textContent = `${symbol} CoinGecko price snapshots Â· historical exchange candles unavailable`;
+            botChartStatus.textContent = `${symbol} CoinGecko price snapshots · historical exchange candles unavailable`;
           } else {
             botChartStatus.textContent = `Live chart data is unavailable for ${symbol}.`;
           }
@@ -2851,7 +2966,7 @@
             botState.sharedTrainingInterval[symbol] = interval;
             botState.chartCandles = savedHistory.slice(-500);
             trainStrategies(symbol);
-            botChartStatus.textContent = `Showing ${symbol} ${interval} Â· ${savedHistory.length} shared candles loaded`;
+            botChartStatus.textContent = `Showing ${symbol} ${interval} · ${savedHistory.length} shared candles loaded`;
             renderBotChart();
           }
         } catch (historyError) {
@@ -2881,7 +2996,7 @@
           botState.sharedTrainingInterval[symbol] = interval;
           trainStrategies(symbol);
           botState.chartCandles = history.slice(-500);
-          botChartStatus.textContent = `Showing ${symbol} ${interval} chart Â· ${history.length} shared candles used for bounded strategy backtests`;
+          botChartStatus.textContent = `Showing ${symbol} ${interval} chart · ${history.length} shared candles used for bounded strategy backtests`;
           renderBotChart();
         } catch (error) {
           if (requestVersion !== botState.chartRequestVersion) return;
@@ -2962,7 +3077,7 @@
           persistMarketSamples(symbol, [{ time: Date.now(), price }]);
           analyzeMarket(symbol, price);
           renderBotChart();
-          botMarketStatus.textContent = `${symbol} CoinGecko market snapshot Â· paper trades only Â· refreshes every 30 seconds`;
+          botMarketStatus.textContent = `${symbol} CoinGecko market snapshot · paper trades only · refreshes every 30 seconds`;
         } catch (error) {
           if (botState.marketSymbol === `COINGECKO_${symbol}`) {
             coinPrices[symbol] = 0;
@@ -3013,7 +3128,7 @@
               coinPrices[symbol] = botState.history[botState.history.length - 1];
               customMarket.currentPrice = coinPrices[symbol];
             }
-            botMarketStatus.textContent = `${symbol} local simulated market feed Â· paper trades only`;
+            botMarketStatus.textContent = `${symbol} local simulated market feed · paper trades only`;
             analyzeMarket(symbol, coinPrices[symbol] || customMarket.currentPrice);
             renderBotChart();
             return;
@@ -3039,7 +3154,7 @@
           botState.history = candles.map((candle) => Number(candle[4]));
           persistMarketSamples(symbol, candles.map((candle) => ({ time: Number(candle[0]), price: Number(candle[4]) })));
           coinPrices[symbol] = botState.history[botState.history.length - 1];
-          botMarketStatus.textContent = `BillionairesXchange ${symbol}/USDT spot feed Â· paper trades only`;
+          botMarketStatus.textContent = `BillionairesXchange ${symbol}/USDT spot feed · paper trades only`;
           renderBotChart();
         } catch (error) {
           botMarketStatus.textContent = 'Live spot data is temporarily unavailable.';
@@ -3388,6 +3503,25 @@
           renderBotChart();
         });
       });
+      if (botCandleSizeRange) {
+        botCandleSizeRange.value = String(botChartTools.candleStyle.bodyWidth);
+        botCandleSizeOutput.textContent = `${botChartTools.candleStyle.bodyWidth}%`;
+        botCandleSizeRange.disabled = botChartTools.candleStyle.locked;
+        botCandleSizeLock.checked = botChartTools.candleStyle.locked;
+        botCandleSizeLock.addEventListener('change', () => {
+          botChartTools.candleStyle.locked = botCandleSizeLock.checked;
+          botCandleSizeRange.disabled = botChartTools.candleStyle.locked;
+          saveBotChartPreferences();
+          renderBotChart();
+        });
+        botCandleSizeRange.addEventListener('input', () => {
+          if (botChartTools.candleStyle.locked) return;
+          botChartTools.candleStyle.bodyWidth = Number(botCandleSizeRange.value);
+          botCandleSizeOutput.textContent = `${botCandleSizeRange.value}%`;
+          saveBotChartPreferences();
+          renderBotChart();
+        });
+      }
       botChartIndicatorOptions.querySelectorAll('[data-bot-indicator]').forEach((input) => {
         const indicatorType = input.dataset.botIndicator;
         input.checked = botChartTools.indicators.some((indicator) => indicator.type === indicatorType && indicator.period === 20);
@@ -3423,20 +3557,29 @@
       let botChartPanDragging = false;
       let botChartPanStartX = 0;
       let botChartPanStartOffset = 0;
+      let botChartRenderFrame = null;
+      const scheduleBotChartRender = () => {
+        if (botChartRenderFrame) return;
+        botChartRenderFrame = requestAnimationFrame(() => {
+          botChartRenderFrame = null;
+          renderBotChart();
+        });
+      };
       botCanvas.addEventListener('wheel', (event) => {
         if (!botState.chartCandles.length) return;
         event.preventDefault();
-        if (event.ctrlKey || event.metaKey) {
-          updateBotChartZoom(event.deltaY > 0 ? 1 : -1, 4);
-        } else {
-          const panPixels = Math.abs(event.deltaX) > 2 ? event.deltaX : event.deltaY;
-          const panStep = Math.max(1, Math.round(Math.abs(panPixels) / 40));
+        const horizontalScroll = Math.abs(event.deltaX) >= 2;
+        if (horizontalScroll) {
+          const panStep = Math.max(1, Math.min(12, Math.round(Math.abs(event.deltaX) / 18)));
           const maxOffset = Math.max(0, botState.chartCandles.length - botChartTools.visibleCandles);
           botState.chartPanOffset = Math.max(0, Math.min(maxOffset,
-            botState.chartPanOffset + (panPixels > 0 ? panStep : -panStep)
+            botState.chartPanOffset + (event.deltaX > 0 ? -panStep : panStep)
           ));
-          renderBotChart();
+        } else {
+          const zoomStep = Math.max(2, Math.min(10, Math.round(Math.abs(event.deltaY) / 24)));
+          updateBotChartZoom(event.deltaY > 0 ? 1 : -1, zoomStep);
         }
+        scheduleBotChartRender();
       }, { passive: false });
       botCanvas.addEventListener('pointerdown', (event) => {
         if (!botState.chartCandles.length || event.button !== 0) return;
@@ -3454,7 +3597,7 @@
         const candleWidth = plotWidth / Math.max(1, botChartTools.visibleCandles - 1);
         const candleShift = Math.round((botChartPanStartX - event.clientX) / Math.max(2, candleWidth));
         botState.chartPanOffset = Math.max(0, Math.min(maxOffset, botChartPanStartOffset + candleShift));
-        renderBotChart();
+        scheduleBotChartRender();
       });
       const finishBotChartPan = () => {
         if (!botChartPanDragging) return;
@@ -3481,7 +3624,7 @@
           botWalletPinInput.value = '';
           botWalletPinForm.hidden = false;
           botWalletPinContinue.hidden = true;
-          botWalletPinStatus.textContent = 'Checking wallet credentialsâ€¦';
+          botWalletPinStatus.textContent = 'Checking wallet credentials...';
           botWalletPinDialog.showModal();
           walletSecurityModule = walletSecurityModule || await import('./wallet-security.js');
           const credentialInfo = walletSecurityModule.getWalletCredentialInfo();

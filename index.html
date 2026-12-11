@@ -57,7 +57,7 @@
       <section class="hero" id="home">
         <div class="hero-copy">
           <span class="eyebrow">Secure digital wealth economy</span>
-          <h1> Open your first offshore account and Trade the worldâ€™s top crypto, companies, and assets with confidence.</h1>
+          <h1>Open your first offshore account and trade the world's top crypto, companies, and assets with confidence.</h1>
           <p>
             BillionairesXchange gives you a secure wallet, real-time market intelligence, automated bots,
             custom coin publishing, and a marketplace for crypto goods and digital assets and keep your funds, crypto, safe within our vault.
@@ -88,13 +88,13 @@
             <section class="hero-promo-slide" data-hero-promo-slide aria-labelledby="heroCardPromoHeading">
               <div class="hero-metal-cards" aria-hidden="true">
                 <span class="metal-card-preview metal-card-preview-silver">
-                  <span>BILLIONAIRES</span><span class="metal-card-chip">â–¦</span><strong>YOUR NAME</strong><small>SILVER</small>
+                  <span>BILLIONAIRES</span><span class="metal-card-chip"></span><strong>YOUR NAME</strong><small>SILVER</small>
                 </span>
                 <span class="metal-card-preview metal-card-preview-black">
-                  <span>BILLIONAIRES</span><span class="metal-card-chip">â–¦</span><strong>YOUR NAME</strong><small>BLACK</small>
+                  <span>BILLIONAIRES</span><span class="metal-card-chip"></span><strong>YOUR NAME</strong><small>BLACK</small>
                 </span>
                 <span class="metal-card-preview metal-card-preview-bronze">
-                  <span>BILLIONAIRES</span><span class="metal-card-chip">â–¦</span><strong>YOUR NAME</strong><small>BRONZE</small>
+                  <span>BILLIONAIRES</span><span class="metal-card-chip"></span><strong>YOUR NAME</strong><small>BRONZE</small>
                 </span>
               </div>
               <span class="eyebrow">Made for your wallet</span>
@@ -104,11 +104,11 @@
             </section>
             <section class="hero-promo-slide" data-hero-promo-slide aria-labelledby="heroShopPromoHeading" hidden>
               <div class="hero-shop-categories" aria-hidden="true">
-                <span>ðŸ“± Gadgets</span>
-                <span>ðŸŽ® Gaming</span>
-                <span>â›ï¸ Bitcoin Miners</span>
-                <span>ðŸ›’ Grocery</span>
-                <span>ðŸŽ Gift Cards</span>
+                <span>Gadgets</span>
+                <span>Gaming</span>
+                <span>Bitcoin Miners</span>
+                <span>Grocery</span>
+                <span>Gift Cards</span>
               </div>
               <span class="eyebrow">Explore the marketplace</span>
               <h2 id="heroShopPromoHeading">Find more in the BillionairesXchange Shop</h2>
@@ -178,9 +178,7 @@
             <span class="visually-hidden">Search all coins</span>
             <input id="homeCoinSearchInput" type="search" placeholder="Search by coin name or symbol" autocomplete="off" />
           </label>
-          <button class="btn btn-secondary" id="searchHomeCoins" type="submit">Search coins</button>
-          <p id="homeCoinMarketStatus" role="status" aria-live="polite">Loading coin market dataâ€¦</p>
-          <button class="btn btn-secondary" id="refreshHomeCoinMarket" type="button">Refresh market</button>
+          <p id="homeCoinMarketStatus" role="status" aria-live="polite">Loading coin market data...</p>
         </form>
         <div class="home-coin-market-table-wrap">
           <table class="home-coin-market-table">
@@ -194,7 +192,7 @@
               </tr>
             </thead>
             <tbody id="homeCoinMarketBody">
-              <tr><td colspan="5" class="home-coin-market-message">Loading market dataâ€¦</td></tr>
+              <tr><td colspan="5" class="home-coin-market-message">Loading market data...</td></tr>
             </tbody>
           </table>
         </div>
@@ -588,13 +586,13 @@
       (() => {
         const marketBody = document.getElementById('homeCoinMarketBody');
         const marketStatus = document.getElementById('homeCoinMarketStatus');
-        const refreshButton = document.getElementById('refreshHomeCoinMarket');
         const searchForm = document.getElementById('homeCoinSearchForm');
         const searchInput = document.getElementById('homeCoinSearchInput');
-        const searchButton = document.getElementById('searchHomeCoins');
         const pageSize = 250;
         let totalMarketCapUsd = 0;
         let isLoading = false;
+        let marketCoins = [];
+        let searchMatchCoins = [];
 
         const formatPrice = (value) => {
           if (!Number.isFinite(Number(value))) return 'â€”';
@@ -721,7 +719,7 @@
               const name = document.createElement('strong');
               name.textContent = coin.name;
               const symbol = document.createElement('small');
-              symbol.textContent = `${String(coin.symbol).toUpperCase()} Â· ${coin.network || 'EVM network'}`;
+              symbol.textContent = `${String(coin.symbol).toUpperCase()} · ${coin.network || 'EVM network'}`;
               labels.append(name, symbol);
               identity.appendChild(labels);
               selectCoin.appendChild(identity);
@@ -751,22 +749,24 @@
             });
         }
 
-        async function loadMarket() {
+        async function loadMarket({ silent = false } = {}) {
           if (isLoading) return;
           isLoading = true;
-          refreshButton.disabled = true;
-          totalMarketCapUsd = 0;
-          marketBody.replaceChildren();
-          marketStatus.textContent = 'Loading coin market dataâ€¦';
-          marketStatus.hidden = false;
+          if (!silent) {
+            marketBody.replaceChildren();
+            marketStatus.textContent = 'Loading coin market data...';
+            marketStatus.hidden = false;
+          }
 
           try {
-            const globalResponse = await fetch('https://api.coingecko.com/api/v3/global');
-            if (!globalResponse.ok) throw new Error(`Global market data request failed (${globalResponse.status}).`);
-            const globalData = await globalResponse.json();
-            totalMarketCapUsd = Number(globalData.data?.total_market_cap?.usd);
-            if (!Number.isFinite(totalMarketCapUsd) || totalMarketCapUsd <= 0) {
-              throw new Error('Global crypto market capitalization is unavailable.');
+            if (!silent) {
+              const globalResponse = await fetch('https://api.coingecko.com/api/v3/global');
+              if (!globalResponse.ok) throw new Error(`Global market data request failed (${globalResponse.status}).`);
+              const globalData = await globalResponse.json();
+              totalMarketCapUsd = Number(globalData.data?.total_market_cap?.usd);
+              if (!Number.isFinite(totalMarketCapUsd) || totalMarketCapUsd <= 0) {
+                throw new Error('Global crypto market capitalization is unavailable.');
+              }
             }
 
             const response = await fetch(
@@ -775,13 +775,12 @@
             if (!response.ok) throw new Error(`Coin market request failed (${response.status}).`);
             const coins = await response.json();
             if (!Array.isArray(coins)) throw new Error('Coin market response was invalid.');
+            marketCoins = coins;
 
-            renderCoins(coins, 1);
-            renderTrackedCoins();
-            marketStatus.textContent = coins.length ? '' : 'No market-listed coins were returned.';
-            marketStatus.hidden = coins.length > 0;
+            applyMarketFilter(searchInput.value, { silent });
           } catch (error) {
             console.error('Unable to load the home coin market:', error);
+            if (silent) return;
             marketStatus.hidden = false;
             if (marketBody.rows.length === 0) renderTrackedCoins();
             marketStatus.textContent = marketBody.rows.length
@@ -790,19 +789,57 @@
             if (marketBody.rows.length === 0) {
               marketBody.replaceChildren();
               const row = document.createElement('tr');
-              const cell = createCell('Coin market data could not be loaded. Use Refresh market to try again.', 'home-coin-market-message');
+              const cell = createCell('Coin market data could not be loaded. Please try again later.', 'home-coin-market-message');
               cell.colSpan = 5;
               row.appendChild(cell);
               marketBody.appendChild(row);
             }
           } finally {
             isLoading = false;
-            refreshButton.disabled = false;
+          }
+        }
+
+        function applyMarketFilter(query, { silent = false } = {}) {
+          const normalizedQuery = query.trim();
+          marketBody.replaceChildren();
+
+          if (!normalizedQuery) {
+            searchMatchCoins = [];
+            renderCoins(marketCoins, 1);
+            renderTrackedCoins();
+            marketStatus.textContent = marketCoins.length ? '' : 'No market-listed coins were returned.';
+            marketStatus.hidden = marketCoins.length > 0;
+            return;
+          }
+
+          const normalized = normalizedQuery.toLowerCase();
+          const localMatches = marketCoins.filter((coin) =>
+            String(coin.name || '').toLowerCase().includes(normalized)
+            || String(coin.symbol || '').toLowerCase().includes(normalized)
+            || String(coin.id || '').toLowerCase().includes(normalized)
+          );
+          const remoteMatches = searchMatchCoins.filter((coin) =>
+            String(coin.name || '').toLowerCase().includes(normalized)
+            || String(coin.symbol || '').toLowerCase().includes(normalized)
+            || String(coin.id || '').toLowerCase().includes(normalized)
+          );
+          const matches = [...localMatches, ...remoteMatches];
+          const uniqueMatches = [...new Map(matches.map((coin) => [coin.id || coin.symbol, coin]).filter(([key]) => key)).values()];
+
+          renderCoins(uniqueMatches, 1);
+          renderTrackedCoins(normalizedQuery);
+          const hasTrackedMatches = marketBody.rows.length > uniqueMatches.length;
+          if (!silent) {
+            marketStatus.textContent = marketBody.rows.length
+              ? `Found ${marketBody.rows.length} matching market coins and tracked contracts.`
+              : `No coins found for "${normalizedQuery}".`;
+            marketStatus.hidden = marketBody.rows.length > 0;
           }
         }
 
         async function searchCoins(query) {
           const normalizedQuery = query.trim();
+          applyMarketFilter(normalizedQuery);
           if (!normalizedQuery) {
             await loadMarket();
             return;
@@ -810,10 +847,8 @@
           if (isLoading) return;
 
           isLoading = true;
-          searchButton.disabled = true;
-          refreshButton.disabled = true;
           marketBody.replaceChildren();
-          marketStatus.textContent = `Searching coins for â€œ${normalizedQuery}â€â€¦`;
+          marketStatus.textContent = `Searching coins for "${normalizedQuery}"...`;
           marketStatus.hidden = false;
           try {
             const searchResponse = await fetch(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(normalizedQuery)}`);
@@ -824,8 +859,8 @@
             if (!ids.length) {
               renderTrackedCoins(normalizedQuery);
               marketStatus.textContent = marketBody.rows.length
-                ? `Showing locally tracked token contracts matching â€œ${normalizedQuery}â€. Live quotes are unavailable.`
-                : `No coins found for â€œ${normalizedQuery}â€.`;
+                ? `Showing locally tracked token contracts matching "${normalizedQuery}". Live quotes are unavailable.`
+                : `No coins found for "${normalizedQuery}".`;
               if (!marketBody.rows.length) {
                 const row = document.createElement('tr');
                 const cell = createCell('No matching coins were found. Try another name or symbol.', 'home-coin-market-message');
@@ -842,11 +877,11 @@
             if (!marketResponse.ok) throw new Error(`Coin price lookup failed (${marketResponse.status}).`);
             const coins = await marketResponse.json();
             if (!Array.isArray(coins)) throw new Error('Coin market response was invalid.');
-            renderCoins(coins, 1);
-            renderTrackedCoins(normalizedQuery);
+            searchMatchCoins = coins;
+            applyMarketFilter(normalizedQuery);
             marketStatus.textContent = marketBody.rows.length
               ? `Found ${marketBody.rows.length} matching market coins and tracked contracts. Select a coin to open its chart.`
-              : `No market prices found for â€œ${normalizedQuery}â€.`;
+              : `No market prices found for "${normalizedQuery}".`;
           } catch (error) {
             console.error('Unable to search the home coin market:', error);
             renderTrackedCoins(normalizedQuery);
@@ -862,8 +897,6 @@
             }
           } finally {
             isLoading = false;
-            searchButton.disabled = false;
-            refreshButton.disabled = false;
           }
         }
 
@@ -874,12 +907,24 @@
           if (button.dataset.coinId) params.set('coinId', button.dataset.coinId);
           window.location.href = `trade.html?${params.toString()}#trade`;
         });
+        let marketSearchTimer = null;
+        searchInput.addEventListener('input', () => {
+          const query = searchInput.value.trim();
+          applyMarketFilter(query);
+          window.clearTimeout(marketSearchTimer);
+          if (!query) {
+            searchMatchCoins = [];
+            return;
+          }
+          marketSearchTimer = window.setTimeout(() => searchCoins(query), 350);
+        });
         searchForm.addEventListener('submit', (event) => {
           event.preventDefault();
+          window.clearTimeout(marketSearchTimer);
           searchCoins(searchInput.value);
         });
-        refreshButton.addEventListener('click', loadMarket);
         loadMarket();
+        window.setInterval(() => loadMarket({ silent: true }), 1000);
       })();
     </script>
     <script>

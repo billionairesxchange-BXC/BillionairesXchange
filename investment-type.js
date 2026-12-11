@@ -489,7 +489,7 @@ async function loadStockCountry(countryCode) {
       id: `stock:${countryCode}:${listing.exchange}:${listing.symbol}`,
       name: listing.name,
       symbol: listing.symbol,
-      detail: `${country} Â· ${listing.symbol}.${listing.exchange} Â· ${listing.sector || 'Stock'}${listing.currency ? ` Â· ${listing.currency}` : ''}${listing.sources?.length ? ` Â· ${listing.sources.join(', ')}` : ''}`
+      detail: `${country} · ${listing.symbol}.${listing.exchange} · ${listing.sector || 'Stock'}${listing.currency ? ` · ${listing.currency}` : ''}${listing.sources?.length ? ` · ${listing.sources.join(', ')}` : ''}`
     }));
     stockCatalogWarnings = result.warnings;
     stockVisibleCount = countryCode === 'JAM' ? products.length : 100;
@@ -682,9 +682,9 @@ function renderProducts(filter = '') {
     const detail = document.createElement('span');
     detail.className = 'investment-demo-product-detail';
     detail.textContent = pageType === 'Coins' && Number.isFinite(product.currentPrice)
-      ? `${formatCoinPrice(product.currentPrice)} Â· ${product.change24h >= 0 ? '+' : ''}${product.change24h.toFixed(2)}%`
+      ? `${formatCoinPrice(product.currentPrice)} · ${product.change24h >= 0 ? '+' : ''}${product.change24h.toFixed(2)}%`
       : product.country
-      ? `${product.country} Â· ${product.detail || 'Company listing'}`
+      ? `${product.country} · ${product.detail || 'Company listing'}`
       : product.detail || 'Demo listing';
     button.append(badge, name, symbol, detail);
     button.addEventListener('click', () => selectProduct(product));
@@ -1046,8 +1046,8 @@ function renderPortfolio() {
     name.textContent = entry.name;
     const meta = document.createElement('small');
     meta.textContent = entry.kind === 'watch'
-      ? `${entry.category} Â· ${entry.symbol} Â· Watchlist`
-      : `${entry.category} Â· ${entry.symbol} Â· ${formatMoney(entry.amount)} Â· ${entry.term || 'Demo position'}${entry.contracts ? ` Â· ${entry.direction} Â· ${entry.contracts} contracts` : ''}${entry.optionType ? ` Â· ${entry.optionType.toUpperCase()} Â· strike ${formatMoney(entry.strike)}` : ''}${entry.expiry ? ` Â· expiry ${entry.expiry}` : ''}`;
+      ? `${entry.category} · ${entry.symbol} · Watchlist`
+      : `${entry.category} · ${entry.symbol} · ${formatMoney(entry.amount)} · ${entry.term || 'Demo position'}${entry.contracts ? ` · ${entry.direction} · ${entry.contracts} contracts` : ''}${entry.optionType ? ` · ${entry.optionType.toUpperCase()} · strike ${formatMoney(entry.strike)}` : ''}${entry.expiry ? ` · expiry ${entry.expiry}` : ''}`;
     details.append(name, meta);
     const close = document.createElement('button');
     close.type = 'button';
